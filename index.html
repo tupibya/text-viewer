@@ -3,39 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>記号・絵文字ピッカー</title>
+  <title>Ultimate Character & Symbol Viewer</title>
   <style>
+    :root {
+      --bg-body: #f0f2f5;
+      --bg-app: #ffffff;
+      --bg-sub: #f8f9fa;
+      --bg-input: #f1f3f4;
+      --bg-hover: #e8eaed;
+      --text-main: #202124;
+      --text-sub: #5f6368;
+      --border: #dadce0;
+      --accent: #1a73e8;
+      --accent-bg: #e8f0fe;
+      --cell-size: 42px;
+      --font-preview: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body.dark {
+      --bg-body: #121212;
+      --bg-app: #1e1e1e;
+      --bg-sub: #252526;
+      --bg-input: #2d2d30;
+      --bg-hover: #383838;
+      --text-main: #e8eaed;
+      --text-sub: #9aa0a6;
+      --border: #3c4043;
+      --accent: #8ab4f8;
+      --accent-bg: #1f334d;
+    }
+
     * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f0f2f5;
+      background: var(--bg-body);
+      color: var(--text-main);
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       display: flex;
       justify-content: center;
+      min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
     }
-    .picker {
+
+    .app {
       width: 100%;
-      max-width: 420px;
-      background: #fff;
+      max-width: 520px;
+      height: calc(100vh - 32px);
+      background: var(--bg-app);
       border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.15);
       display: flex;
       flex-direction: column;
-      height: 540px;
+      overflow: hidden;
+      transition: max-width 0.25s ease;
     }
-    /* 上部検索バー */
+    .app.wide {
+      max-width: 1280px;
+    }
+
     .header {
-      padding: 12px 16px;
-      border-bottom: 1px solid #eee;
+      padding: 12px 16px 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .top-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
     }
     .search-box {
+      flex: 1;
       display: flex;
       align-items: center;
-      background: #f1f3f4;
-      border-radius: 24px;
-      padding: 8px 14px;
+      background: var(--bg-input);
+      border-radius: 20px;
+      padding: 6px 14px;
       gap: 8px;
     }
     .search-box input {
@@ -44,164 +89,394 @@
       outline: none;
       width: 100%;
       font-size: 14px;
-      color: #333;
+      color: var(--text-main);
     }
-    /* カテゴリタブ */
+    .icon-btn {
+      background: var(--bg-input);
+      border: 1px solid transparent;
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg-hover); }
+    .icon-btn.active {
+      background: var(--accent-bg);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toolbar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-sub);
+      border-radius: 8px;
+      font-size: 12px;
+      align-items: center;
+    }
+    .toolbar.open { display: flex; }
+    .toolbar select, .toolbar input[type="text"] {
+      background: var(--bg-app);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 12px;
+    }
+
     .tabs {
       display: flex;
-      justify-content: space-around;
-      border-bottom: 1px solid #eee;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
       padding: 0 8px;
-      background: #fff;
+      scrollbar-width: none;
     }
+    .tabs::-webkit-scrollbar { display: none; }
     .tab {
       background: none;
       border: none;
-      padding: 10px 8px;
-      font-size: 18px;
+      padding: 10px 12px;
+      font-size: 17px;
       cursor: pointer;
-      color: #666;
+      color: var(--text-sub);
       border-bottom: 2px solid transparent;
-      transition: 0.15s;
+      flex-shrink: 0;
     }
-    .tab:hover { color: #000; }
+    .tab:hover { color: var(--text-main); }
     .tab.active {
-      color: #1a73e8;
-      border-bottom-color: #1a73e8;
+      color: var(--accent);
+      border-bottom-color: var(--accent);
     }
-    /* スクロール領域 */
+
     .content {
       flex: 1;
       overflow-y: auto;
       padding: 8px 16px 24px;
       scroll-behavior: smooth;
     }
+    .category-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 16px 0 8px;
+    }
     .category-title {
       font-size: 12px;
-      font-weight: 600;
-      color: #5f6368;
-      margin: 16px 0 8px;
+      font-weight: 700;
+      color: var(--text-sub);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
+      grid-template-columns: repeat(auto-fill, minmax(var(--cell-size), 1fr));
       gap: 4px;
     }
+    .grid.kaomoji-grid {
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    }
     .item {
-      aspect-ratio: 1;
+      height: var(--cell-size);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-family: var(--font-preview);
+      font-size: calc(var(--cell-size) * 0.52);
       border-radius: 8px;
       cursor: pointer;
       user-select: none;
-      transition: background 0.1s;
+      position: relative;
+      transition: background 0.1s, transform 0.1s;
     }
-    .item:hover {
-      background: #f1f3f4;
+    .item:hover { background: var(--bg-hover); }
+    .item:active { transform: scale(0.9); }
+    .item.fav::after {
+      content: "★";
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 8px;
+      color: #fbbc04;
     }
-    .item:active {
-      background: #e8f0fe;
-      transform: scale(0.92);
+    .kaomoji-grid .item {
+      font-size: 13px;
+      height: 36px;
+      padding: 0 6px;
     }
-    /* コピー通知トースト */
+
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-sub);
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inspector-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-sub);
+      min-height: 22px;
+    }
+    .inspector-char {
+      font-family: var(--font-preview);
+      font-size: 18px;
+      color: var(--text-main);
+      font-weight: bold;
+      margin-right: 8px;
+    }
+    .scratchpad {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .scratchpad input {
+      flex: 1;
+      background: var(--bg-app);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-family: var(--font-preview);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-app);
+      padding: 24px;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .modal-big-char {
+      font-family: var(--font-preview);
+      font-size: 84px;
+      line-height: 1.2;
+      margin: 12px 0;
+      padding: 16px;
+      background: var(--bg-sub);
+      border-radius: 12px;
+    }
+    .code-table {
+      width: 100%;
+      text-align: left;
+      font-size: 13px;
+      border-collapse: collapse;
+      margin: 12px 0;
+    }
+    .code-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .code-table td:last-child {
+      font-family: monospace;
+      text-align: right;
+      user-select: all;
+    }
+
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
       background: #323232;
       color: #fff;
-      padding: 8px 16px;
+      padding: 8px 18px;
       border-radius: 20px;
       font-size: 13px;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
+      z-index: 200;
     }
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
 
-<div class="picker">
+<div class="app" id="app">
+  <!-- ヘッダー -->
   <div class="header">
-    <div class="search-box">
-      <span>🔍</span>
-      <input type="text" id="searchInput" placeholder="Search symbols & emojis (例: arrow, star, 矢印)">
+    <div class="top-row">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="検索 (例: arrow, 星, U+2190, 漢字)">
+      </div>
+      <button class="icon-btn" id="toggleToolsBtn" title="表示設定・Unicode生成">⚙️</button>
+      <button class="icon-btn" id="toggleWideBtn" title="ワイド表示切替">↔️</button>
+      <button class="icon-btn" id="toggleDarkBtn" title="ダークモード切替">🌓</button>
+    </div>
+
+    <!-- 拡張ツールバー -->
+    <div class="toolbar" id="toolbar">
+      <label>サイズ:
+        <input type="range" id="sizeSlider" min="32" max="72" value="42" style="width:70px;">
+      </label>
+
+      <label>フォント:
+        <select id="fontSelect">
+          <option value="sans-serif">ゴシック</option>
+          <option value="serif">明朝体</option>
+          <option value="monospace">等幅</option>
+        </select>
+      </label>
+
+      <label class="icon-btn" style="cursor:pointer;">
+        📂 フォント読込(.ttf/.otf)
+        <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" hidden>
+      </label>
+
+      <div style="display:flex; gap:4px; align-items:center;">
+        <span>Unicode範囲:</span>
+        <input type="text" id="uniStart" value="25A0" size="5" placeholder="開始">
+        <span>~</span>
+        <input type="text" id="uniEnd" value="25FF" size="5" placeholder="終了">
+        <button class="icon-btn" id="genUniBtn">生成</button>
+      </div>
     </div>
   </div>
 
+  <!-- カテゴリタブ -->
   <div class="tabs" id="tabs"></div>
+
+  <!-- 文字グリッド一覧 -->
   <div class="content" id="content"></div>
+
+  <!-- 下部インスペクタ＆連続入力メモ欄 -->
+  <div class="footer">
+    <div class="inspector-bar">
+      <div id="hoverInfo">文字にカーソルを合わせるとコードを表示（右クリックでお気に入り）</div>
+      <button class="icon-btn" id="modeToggleBtn" title="クリック時の動作切替">動作: 即コピー</button>
+    </div>
+    <div class="scratchpad">
+      <input type="text" id="scratchInput" placeholder="連続入力モード時はここに文字が溜まります...">
+      <button class="icon-btn" id="copyScratchBtn">全コピー</button>
+      <button class="icon-btn" id="clearScratchBtn">消去</button>
+    </div>
+  </div>
+</div>
+
+<!-- 詳細拡大モーダル -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>文字詳細インスペクタ</strong>
+      <button class="icon-btn" id="closeModalBtn">✕</button>
+    </div>
+    <div class="modal-big-char" id="modalChar">★</div>
+    <table class="code-table" id="modalTable"></table>
+    <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+      <button class="icon-btn active" id="modalCopyBtn">文字をコピー</button>
+      <button class="icon-btn" id="modalFavBtn">★ お気に入り</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast">コピーしました</div>
 
 <script>
-  // カテゴリと文字データ（自由に増やせます）
-  const DATA = [
+  const BASE_CATEGORIES = [
+    { id: "fav", icon: "★", name: "Favorites (お気に入り)", keywords: "favorite star pin お気に入り", chars: [] },
+    { id: "recent", icon: "🕒", name: "Recent (最近使用)", keywords: "recent history 履歴", chars: [] },
     {
-      id: "recent",
-      icon: "🕒",
-      name: "最近使用した文字",
-      keywords: "recent 履歴",
-      chars: []
+      id: "smileys", icon: "😀", name: "Smileys & People", keywords: "emoji face smile 顔 絵文字",
+      chars: [..."😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌😔😪🤤😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬👍👎👏🙌👐🤲🤝🙏💪🧠👀"]
     },
     {
-      id: "smileys",
-      icon: "😀",
-      name: "Smileys & People",
-      keywords: "emoji face smile 顔 絵文字",
-      chars: [..."😀😃😄😁😆😅🤣😂🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌😔😪🤤😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠🥳😎🤓🧐😕😟🙁😮😯😲😳🥺😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬"]
+      id: "arrows", icon: "⇄", name: "Arrows (矢印)", keywords: "arrow direction 矢印 方向",
+      chars: [..."←↑→↓↔↕↖↗↘↙↚↛↜↝↞↟↠↡↢↣↤↥↦↧↨↩↪↫↬↭↮↯↰↱↲↳↴↵↶↷↸↹↺↻↼↽↾↿⇀⇁⇂⇃⇄⇅⇆⇇⇈⇉⇊⇋⇌⇍⇎⇏⇐⇑⇒⇓⇔⇕⇖⇗⇘⇙⇚⇛⇜⇝⇞⇟⇠⇡⇢⇣⇤⇥⇦⇧⇨⇩⇪➔➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➵➸➺➻➼➽➾"]
     },
     {
-      id: "arrows",
-      icon: "⇄",
-      name: "Arrows",
-      keywords: "arrow 矢印 方向",
-      chars: [..."←↑→↓↔↕↖↗↘↙↚↛↜↝↞↟↠↡↢↣↤↥↦↧↨↩↪↫↬↭↮↯↰↱↲↳↴↵↶↷↸↹↺↻↼↽↾↿⇀⇁⇂⇃⇄⇅⇆⇇⇈⇉⇊⇋⇌⇍⇎⇏⇐⇑⇒⇓⇔⇕⇖⇗⇘⇙⇚⇛⇜⇝⇞⇟⇠⇡⇢⇣⇤⇥⇦⇧⇨⇩⇪"]
+      id: "shapes", icon: "◆", name: "Geometric & Stars (図形・星)", keywords: "shape star circle square triangle 図形 星 四角 丸 三角",
+      chars: [..."★☆✦✧✩✪✫✬✭✮✯✰✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋●○◉◎◐◑◒◓◔◕◖◗◇◆◈❖□■▢▣▤▥▦▧▨▩▪▫▬▭▮▯△▲▴▵▶▷▸▹►▻▼▽▾▿◀◁◂◃◄◅"]
     },
     {
-      id: "symbols",
-      icon: "Ω",
-      name: "Symbols & Shapes",
-      keywords: "symbol star heart math 記号 星 ハート 数学",
-      chars: [..."★☆✦✧✩✪✫✬✭✮✯✰❤❥❣❦❧♥♡♦♢♠♤♣♧♪♫♬♩♭♮♯✓✔✕✖✗✘✚✛✜✝✞✟✠✡✢✣✤✥✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋●○◉◎◇◆□■△▲▽▼※〒々〆〇"]
+      id: "math", icon: "∑", name: "Math & Technical (数学・記号)", keywords: "math symbol logic infinity 数学 論理 無限",
+      chars: [..."±×÷=≠≈≡≤≥<>≪≫∞∝√∛∜∫∬∭∮∇∂∆∑∏∐∀∃∄∅∈∉∋∌⊂⊃⊄⊅⊆⊇∪∩∧∨¬⇒⇔∴∵∶∷∠∡∢⊥∥∦⌒⌘⌥⇧⎋⏎⌫⌦⌧⌚⌛⏩⏪⏫⏬⏭⏮⏯⏰⏱⏲⏳"]
     },
     {
-      id: "kaomoji",
-      icon: ":-)",
-      name: "顔文字",
-      keywords: "kaomoji 顔文字",
-      chars: ["(・∀・)", "(´・ω・`)", "(*^-^*)", "(>_<)", "(ToT)", "＼(^o^)／", "(；´Д`)", "m(_ _)m", "(￣ー￣)", "(*´ω`*)", "(｀・ω・´)", "(´；ω；`)"]
+      id: "box", icon: "╬", name: "Box Drawing & Braille (罫線・点字)", keywords: "box line block braille 罫線 ブロック 点字",
+      chars: [..."─━│┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛├┝┞┟┠┡┢┣┤┥┦┧┨┩┪┫┬┭┮┯┰┱┲┳┴┵┶┷┸┹┺┻┼┽┾┿╀╁╂╃╄╅╆╇╈╉╊╋═║╒╓╔╕╖╗╘╙╚╛╜╝╞╟╠╡╢╣╤╥╦╧╨╩╪╫╬▀▁▂▃▄▅▆▇█▉▊▋▌▍▎▏▐░▒▓⣿⣾⣽⣻⢿⡿⣟⣯⣷"]
+    },
+    {
+      id: "symbols", icon: "Ω", name: "Misc & Currency (通貨・一般記号)", keywords: "currency music check cross 通貨 音楽 チェック 記号",
+      chars: [..."€£¥¢₩₽₹₿$¤§¶†‡•‣⁃※‼⁇⁈⁉©®™℗℠℡№℃℉°′″‰‱✓✔✕✖✗✘✚✛✜✝✞✟✠✡✢✣✤✥✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋♪♫♬♩♭♮♯♠♤♥♡♦♢♣♧☀☁☂☃☄★☆☎☏☑☒☔☕☘☙☚☛☜☝☞☟☠☢☣☮☯☸☹☺☻☼☽☾☿♀♁♂♃♄♅♆♇"]
+    },
+    {
+      id: "kana", icon: "あ", name: "Japanese Kana (ひらがな・カタカナ)", keywords: "hiragana katakana japanese ひらがな カタカナ 日本語",
+      chars: [..."あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんぁぃぅぇぉっゃゅょゎゐゑアイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンァィゥェォッャュョヮヰヱヴヵヶ々〆〇"]
+    },
+    {
+      id: "kaomoji", icon: ":-)", name: "Kaomoji (顔文字)", keywords: "kaomoji face 顔文字",
+      chars: ["(・∀・)", "(´・ω・`)", "(*^-^*)", "(>_<)", "(ToT)", "＼(^o^)／", "(；´Д`)", "m(_ _)m", "(￣ー￣)", "(*´ω`*)", "(｀・ω・´)", "(´；ω；`)", "( ﾟдﾟ)", "Σ(ﾟДﾟ)", "(っ´ω`c)", "¯\\_(ツ)_/¯", "(╯°□°）╯︵ ┻━┻", "┬─┬ノ( º _ ºノ)"]
     }
   ];
 
-  // ローカルストレージから履歴読み込み
-  const savedRecent = JSON.parse(localStorage.getItem("picker_recent") || "[]");
-  DATA[0].chars = savedRecent;
+  let state = {
+    favorites: JSON.parse(localStorage.getItem("ucv_favs") || '["★","→","✓","😀","⌘"]'),
+    recent: JSON.parse(localStorage.getItem("ucv_recent") || '[]'),
+    customCategory: null,
+    appendMode: false,
+    selectedChar: null
+  };
 
+  const appEl = document.getElementById("app");
   const tabsEl = document.getElementById("tabs");
   const contentEl = document.getElementById("content");
   const searchInput = document.getElementById("searchInput");
+  const hoverInfo = document.getElementById("hoverInfo");
+  const scratchInput = document.getElementById("scratchInput");
   const toastEl = document.getElementById("toast");
+
+  if (localStorage.getItem("ucv_dark") === "1") document.body.classList.add("dark");
+  if (localStorage.getItem("ucv_wide") === "1") appEl.classList.add("wide");
+
+  function getCategories() {
+    const list = JSON.parse(JSON.stringify(BASE_CATEGORIES));
+    list[0].chars = state.favorites;
+    list[1].chars = state.recent;
+    if (state.customCategory) {
+      list.splice(2, 0, state.customCategory);
+    }
+    return list;
+  }
 
   function render(filter = "") {
     tabsEl.innerHTML = "";
     contentEl.innerHTML = "";
     const q = filter.trim().toLowerCase();
+    const categories = getCategories();
 
-    DATA.forEach((cat, idx) => {
-      // 履歴が空なら非表示
-      if (cat.id === "recent" && cat.chars.length === 0) return;
+    categories.forEach((cat, idx) => {
+      if ((cat.id === "fav" || cat.id === "recent") && cat.chars.length === 0) return;
 
-      // 検索フィルタリング
-      const matchCategory = cat.name.toLowerCase().includes(q) || cat.keywords.toLowerCase().includes(q);
-      const filteredChars = matchCategory ? cat.chars : cat.chars.filter(c => c.toLowerCase().includes(q));
+      const matchCat = cat.name.toLowerCase().includes(q) || cat.keywords.toLowerCase().includes(q);
+      const filteredChars = matchCat ? cat.chars : cat.chars.filter(c => {
+        const hex = "u+" + c.codePointAt(0).toString(16).toLowerCase();
+        return c.toLowerCase().includes(q) || hex.includes(q);
+      });
 
       if (q && filteredChars.length === 0) return;
 
-      // タブ生成
       const tab = document.createElement("button");
       tab.className = "tab" + (idx === 0 ? " active" : "");
       tab.textContent = cat.icon;
@@ -209,59 +484,191 @@
       tab.onclick = () => {
         document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
         tab.classList.add("active");
-        document.getElementById("cat-" + cat.id).scrollIntoView({ behavior: "smooth" });
+        document.getElementById("sec-" + cat.id).scrollIntoView({ behavior: "smooth" });
       };
       tabsEl.appendChild(tab);
 
-      // セクション生成
-      const section = document.createElement("div");
-      section.id = "cat-" + cat.id;
+      const sec = document.createElement("div");
+      sec.id = "sec-" + cat.id;
 
-      const title = document.createElement("div");
-      title.className = "category-title";
-      title.textContent = cat.name;
-      section.appendChild(title);
+      const header = document.createElement("div");
+      header.className = "category-header";
+      header.innerHTML = `<span class="category-title">${cat.name} (${filteredChars.length})</span>`;
+      sec.appendChild(header);
 
       const grid = document.createElement("div");
-      grid.className = "grid";
-      // 顔文字は幅広にする
-      if (cat.id === "kaomoji") {
-        grid.style.gridTemplateColumns = "repeat(3, 1fr)";
-      }
+      grid.className = "grid" + (cat.id === "kaomoji" ? " kaomoji-grid" : "");
 
+      const frag = document.createDocumentFragment();
       filteredChars.forEach(char => {
         const item = document.createElement("div");
-        item.className = "item";
+        item.className = "item" + (state.favorites.includes(char) ? " fav" : "");
         item.textContent = char;
-        if (cat.id === "kaomoji") {
-          item.style.aspectRatio = "auto";
-          item.style.padding = "8px 4px";
-          item.style.fontSize = "14px";
-        }
-        item.onclick = () => copyChar(char);
-        grid.appendChild(item);
+
+        item.onmouseenter = () => {
+          const cp = getCodePointStr(char);
+          hoverInfo.innerHTML = `<span class="inspector-char">${char}</span> ${cp} <span style="opacity:0.7;">(クリック:選択 / Shift+クリック:詳細 / 右クリック:★)</span>`;
+        };
+
+        item.onclick = (e) => {
+          if (e.shiftKey) {
+            openModal(char);
+          } else {
+            handleCharAction(char);
+          }
+        };
+
+        item.oncontextmenu = (e) => {
+          e.preventDefault();
+          toggleFavorite(char);
+        };
+
+        frag.appendChild(item);
       });
 
-      section.appendChild(grid);
-      contentEl.appendChild(section);
+      grid.appendChild(frag);
+      sec.appendChild(grid);
+      contentEl.appendChild(sec);
     });
   }
+  function getCodePointStr(char) {
+    return [...char].map(c => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join(" ");
+  }
 
-  function copyChar(char) {
-    navigator.clipboard.writeText(char);
-    
-    // 履歴更新（最大18個）
-    DATA[0].chars = [char, ...DATA[0].chars.filter(c => c !== char)].slice(0, 18);
-    localStorage.setItem("picker_recent", JSON.stringify(DATA[0].chars));
+  function handleCharAction(char) {
+    addRecent(char);
+    if (state.appendMode) {
+      scratchInput.value += char;
+      showToast(`「${char}」を追加しました`);
+    } else {
+      navigator.clipboard.writeText(char);
+      showToast(`「${char}」をコピーしました`);
+    }
+  }
 
-    // トースト表示
-    toastEl.textContent = `「${char}」をコピーしました`;
+  function addRecent(char) {
+    state.recent = [char, ...state.recent.filter(c => c !== char)].slice(0, 27);
+    localStorage.setItem("ucv_recent", JSON.stringify(state.recent));
+  }
+
+  function toggleFavorite(char) {
+    if (state.favorites.includes(char)) {
+      state.favorites = state.favorites.filter(c => c !== char);
+      showToast(`「${char}」をお気に入り解除`);
+    } else {
+      state.favorites = [char, ...state.favorites];
+      showToast(`「${char}」をお気に入りに追加 ★`);
+    }
+    localStorage.setItem("ucv_favs", JSON.stringify(state.favorites));
+    render(searchInput.value);
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(window.toastTimer);
     window.toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1500);
   }
 
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  function openModal(char) {
+    state.selectedChar = char;
+    document.getElementById("modalChar").textContent = char;
+    const cp = char.codePointAt(0);
+    const hex = cp.toString(16).toUpperCase().padStart(4, "0");
+    document.getElementById("modalTable").innerHTML = `
+      <tr><td>Unicode</td><td>U+${hex}</td></tr>
+      <tr><td>HTML Entity (16進)</td><td>&amp;#x${hex};</td></tr>
+      <tr><td>HTML Entity (10進)</td><td>&amp;#${cp};</td></tr>
+      <tr><td>CSS / JS Escape</td><td>\\${hex}</td></tr>
+    `;
+    modalBackdrop.classList.add("open");
+  }
+
+  document.getElementById("closeModalBtn").onclick = () => modalBackdrop.classList.remove("open");
+  modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.remove("open"); };
+  document.getElementById("modalCopyBtn").onclick = () => {
+    navigator.clipboard.writeText(state.selectedChar);
+    showToast(`「${state.selectedChar}」をコピーしました`);
+  };
+  document.getElementById("modalFavBtn").onclick = () => {
+    toggleFavorite(state.selectedChar);
+  };
+
   searchInput.addEventListener("input", (e) => render(e.target.value));
+
+  document.getElementById("toggleToolsBtn").onclick = (e) => {
+    e.currentTarget.classList.toggle("active");
+    document.getElementById("toolbar").classList.toggle("open");
+  };
+
+  document.getElementById("toggleWideBtn").onclick = () => {
+    appEl.classList.toggle("wide");
+    localStorage.setItem("ucv_wide", appEl.classList.contains("wide") ? "1" : "0");
+  };
+
+  document.getElementById("toggleDarkBtn").onclick = () => {
+    document.body.classList.toggle("dark");
+    localStorage.setItem("ucv_dark", document.body.classList.contains("dark") ? "1" : "0");
+  };
+
+  document.getElementById("sizeSlider").oninput = (e) => {
+    document.documentElement.style.setProperty("--cell-size", e.target.value + "px");
+  };
+
+  document.getElementById("fontSelect").onchange = (e) => {
+    document.documentElement.style.setProperty("--font-preview", e.target.value);
+  };
+
+  document.getElementById("fontFileInput").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const buffer = await file.arrayBuffer();
+    const fontFace = new FontFace("CustomUserFont", buffer);
+    await fontFace.load();
+    document.fonts.add(fontFace);
+    document.documentElement.style.setProperty("--font-preview", '"CustomUserFont", sans-serif');
+    showToast(`フォント「${file.name}」を適用しました`);
+  };
+
+  document.getElementById("genUniBtn").onclick = () => {
+    const start = parseInt(document.getElementById("uniStart").value, 16);
+    const end = parseInt(document.getElementById("uniEnd").value, 16);
+    if (isNaN(start) || isNaN(end) || start > end || (end - start) > 3000) {
+      showToast("範囲が不正、または大きすぎます（最大3000文字）");
+      return;
+    }
+    const chars = [];
+    for (let i = start; i <= end; i++) {
+      chars.push(String.fromCodePoint(i));
+    }
+    state.customCategory = {
+      id: "custom",
+      icon: "🔠",
+      name: `Unicode U+${start.toString(16).toUpperCase()} ~ U+${end.toString(16).toUpperCase()}`,
+      keywords: "unicode custom range",
+      chars
+    };
+    render(searchInput.value);
+    showToast(`${chars.length}文字を生成しました`);
+  };
+
+  document.getElementById("modeToggleBtn").onclick = (e) => {
+    state.appendMode = !state.appendMode;
+    e.currentTarget.textContent = state.appendMode ? "動作: 連続入力" : "動作: 即コピー";
+    e.currentTarget.classList.toggle("active", state.appendMode);
+  };
+
+  document.getElementById("copyScratchBtn").onclick = () => {
+    if (!scratchInput.value) return;
+    navigator.clipboard.writeText(scratchInput.value);
+    showToast("メモ欄のテキストをコピーしました");
+  };
+
+  document.getElementById("clearScratchBtn").onclick = () => {
+    scratchInput.value = "";
+  };
+
   render();
 </script>
 </body>
