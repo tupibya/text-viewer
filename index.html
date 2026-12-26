@@ -314,7 +314,6 @@
 <body>
 
 <div class="app" id="app">
-  <!-- ヘッダー -->
   <div class="header">
     <div class="top-row">
       <div class="search-box">
@@ -326,7 +325,6 @@
       <button class="icon-btn" id="toggleDarkBtn" title="ダークモード切替">🌓</button>
     </div>
 
-    <!-- 拡張ツールバー -->
     <div class="toolbar" id="toolbar">
       <label>サイズ:
         <input type="range" id="sizeSlider" min="32" max="72" value="42" style="width:70px;">
@@ -355,27 +353,22 @@
     </div>
   </div>
 
-  <!-- カテゴリタブ -->
   <div class="tabs" id="tabs"></div>
-
-  <!-- 文字グリッド一覧 -->
   <div class="content" id="content"></div>
 
-  <!-- 下部インスペクタ＆連続入力メモ欄 -->
   <div class="footer">
     <div class="inspector-bar">
-      <div id="hoverInfo">文字にカーソルを合わせるとコードを表示（右クリックでお気に入り）</div>
+      <div id="hoverInfo">文字にカーソルを合わせるとコードを表示（中クリック:連続入力 / 右クリック:★）</div>
       <button class="icon-btn" id="modeToggleBtn" title="クリック時の動作切替">動作: 即コピー</button>
     </div>
     <div class="scratchpad">
-      <input type="text" id="scratchInput" placeholder="連続入力モード時はここに文字が溜まります...">
+      <input type="text" id="scratchInput" placeholder="連続入力モード・中クリック時はここに文字が溜まります...">
       <button class="icon-btn" id="copyScratchBtn">全コピー</button>
       <button class="icon-btn" id="clearScratchBtn">消去</button>
     </div>
   </div>
 </div>
 
-<!-- 詳細拡大モーダル -->
 <div class="modal-backdrop" id="modalBackdrop">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -393,7 +386,6 @@
 
 <div class="toast" id="toast">コピーしました</div>
 
-<script>
 <script>
   const BASE_CATEGORIES = [
     { id: "fav", icon: "★", name: "Favorites (お気に入り)", keywords: "favorite star pin お気に入り", chars: [] },
@@ -460,7 +452,6 @@
     }
     return list;
   }
-
   function render(filter = "") {
     tabsEl.innerHTML = "";
     contentEl.innerHTML = "";
@@ -545,6 +536,7 @@
       contentEl.appendChild(sec);
     });
   }
+
   function getCodePointStr(char) {
     return [...char].map(c => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join(" ");
   }
