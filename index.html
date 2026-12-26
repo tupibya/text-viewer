@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シンプル文字ビューア</title>
+  <style>
+    body {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+      line-height: 1.8;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f9f9f7;
+      color: #333;
+    }
+    .controls {
+      position: sticky;
+      top: 0;
+      background: #fff;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    #viewer {
+      margin-top: 20px;
+      white-space: pre-wrap; /* 改行をそのまま表示 */
+      font-size: 16px;
+    }
+    /* ダークモード用 */
+    body.dark {
+      background-color: #1e1e1e;
+      color: #e0e0e0;
+    }
+    body.dark .controls {
+      background-color: #2d2d2d;
+      border-color: #444;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <input type="file" id="fileInput" accept=".txt,.md">
+    <button onclick="changeSize(2)">文字大</button>
+    <button onclick="changeSize(-2)">文字小</button>
+    <button onclick="toggleDark()">背景切替</button>
+  </div>
+
+  <div id="viewer">ここにファイルの内容が表示されます。上のボタンから .txt ファイルを選択してください。</div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const viewer = document.getElementById('viewer');
+    let currentSize = 16;
+
+    // ファイル読み込み処理
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        viewer.textContent = event.target.result;
+      };
+      reader.readAsText(file);
+    });
+
+    // 文字サイズ変更
+    function changeSize(delta) {
+      currentSize += delta;
+      viewer.style.fontSize = currentSize + 'px';
+    }
+
+    // ダークモード切替
+    function toggleDark() {
+      document.body.classList.toggle('dark');
+    }
+  </script>
+</body>
+</html>
